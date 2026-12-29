@@ -758,6 +758,22 @@
 
   // ---------- Events ----------
   function bind() {
+    window.gradeScan?.bind(() => ({
+      sheet: activeSheet(), courses: courseIndex, major: program.major,
+      apply(sheet, scores) {
+        if (sheet !== activeSheet()) throw Error("Bảng đã thay đổi. Hãy mở lại chức năng nhập ảnh.");
+        const next = structuredClone(sheets);
+        Object.assign(next.items.find(s => s.id === next.activeId).data.scores, scores);
+        localStorage.setItem(sheetsKey(), JSON.stringify(next));
+        sheets = next;
+        state = activeSheet().data;
+        statusFilter = "all";
+        $("#searchCourse").value = "";
+        $$("#filterStatus .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.status === "all"));
+        collapsedBlocks = {};
+        refreshSheet();
+      }
+    }));
     // Scroll observer for live GPA bar in topbar
     const topbar = $("#topbar");
     const overview = $("#overviewSection");

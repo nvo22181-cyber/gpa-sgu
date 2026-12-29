@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=15">
   <script>
     (function () {
       var t = localStorage.getItem("sgu_theme");
@@ -167,6 +167,7 @@
               </svg>
               <span>Xuất bảng hiện tại</span>
             </button>
+            <button type="button" class="btn secondary" id="btnScan">Nhập từ ảnh</button>
             <button type="button" class="btn secondary" id="btnBackup">Sao lưu tất cả bảng của ngành</button>
             <label class="btn secondary file-btn">
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -435,6 +436,22 @@
   <script src="data/scale.js?v=12"></script>
   <script src="data/luat.js?v=12"></script>
   <script src="data/cntt.js?v=12"></script>
-  <script src="app.js?v=14"></script>
+  <dialog id="scan" aria-labelledby="scanTitle">
+    <form method="dialog"><button class="btn secondary" aria-label="Đóng">Đóng</button></form>
+    <h2 id="scanTitle">Nhập điểm từ ảnh</h2>
+    <p id="scanDest"></p>
+    <p>Chụp ngang bảng điểm SGU, giữ đủ các cột từ STT đến điểm hệ 4. Có thể dán ảnh bằng Ctrl + V. Ảnh được xử lý trên thiết bị.</p>
+    <div class="toolbar-actions">
+      <button class="btn primary" id="scanFile">Chọn ảnh</button>
+      <input type="file" accept="image/*" id="scanInput" hidden>
+      <button class="btn secondary" id="scanTab">Chụp tab điểm</button>
+    </div>
+    <p role="status" id="scanStatus"></p>
+    <img id="scanPreview" alt="Ảnh bảng điểm để đối chiếu" hidden>
+    <div id="scanRows"></div>
+    <button class="btn primary" id="scanApply" hidden>Nhập các môn đã chọn</button>
+  </dialog>
+  <script src="scan.js?v=1"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
