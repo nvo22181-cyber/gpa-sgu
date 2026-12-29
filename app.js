@@ -30,6 +30,23 @@
   function normalizeState(raw) {
     return Object.assign(structuredClone(defaults), raw || {});
   }
+  function readState(raw) {
+    const score = v => Number.isFinite(v) && v >= 0 && v <= 10;
+    const flag = v => typeof v === "boolean";
+    const validators = {
+      scores: v => score(v) || (typeof v === "string" && Object.hasOwn(SPECIAL_MAP, v)),
+      retake: score, retakeOn: flag, picked: flag
+    };
+    if (!raw?.scores || Object.hasOwn(raw, "__proto__")) throw Error();
+    const data = normalizeState(raw);
+    for (const [key, valid] of Object.entries(validators)) {
+      const map = data[key];
+      if (!map || typeof map !== "object" || Array.isArray(map) || !Object.values(map).every(valid)) throw Error();
+    }
+    if (!flag(data.includeF) || typeof data.tn !== "string" ||
+        !["number", "string"].includes(typeof data.target) || !Number.isFinite(Number(data.target))) throw Error();
+    return data;
+  }
   function sheetsKey() { return `${storeKey}:sheets`; }
   function loadSheets() {
     try {
@@ -65,6 +82,9 @@
     sheets.activeId = id;
     state = activeSheet().data;
     save();
+    refreshSheet();
+  }
+  function refreshSheet() {
     const inc = $("#includeF"); if (inc) inc.checked = state.includeF;
     const tgt = $("#target"); if (tgt) tgt.value = state.target;
     syncSheetUI();
@@ -942,19 +962,50 @@
     });
 
     // Export / Import / Reset
-    $("#btnExport").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: program.exportFile || `diem-sgu-${majorId}.json` });
+    function downloadJson(data, download) {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download });
       a.click(); URL.revokeObjectURL(a.href);
+    }
+    $("#btnExport").addEventListener("click", () => {
+      downloadJson(state, program.exportFile || `diem-sgu-${majorId}.json`);
+    });
+    $("#btnBackup").addEventListener("click", () => {
+      downloadJson({ format: "gpa-sgu", version: 1, majorId, sheets }, `sao-luu-sgu-${majorId}.json`);
     });
     $("#fileImport").addEventListener("change", async (e) => {
       const f = e.target.files[0];
       if (!f) return;
-      try {
-        state = Object.assign(structuredClone(defaults), JSON.parse(await f.text()));
-        save(); $("#includeF").checked = state.includeF; renderProgram();
-      } catch { alert("Tệp không hợp lệ."); }
       e.target.value = "";
+      const current = activeSheet();
+      try {
+        const raw = JSON.parse(await f.text());
+        if (current !== activeSheet()) return alert("Bảng đang mở đã thay đổi. Vui lòng nhập lại.");
+        let next;
+        if ("format" in raw || "sheets" in raw) {
+          if (raw.format !== "gpa-sgu" || raw.version !== 1) throw Error();
+          if (raw.majorId !== majorId) return alert("Hãy chọn đúng ngành của bản sao lưu trước khi khôi phục.");
+          const { items, activeId } = raw.sheets;
+          if (!Array.isArray(items)) throw Error();
+          const ids = new Set();
+          next = { activeId, items: items.map(({ id, name, data }) => {
+            if (typeof id !== "string" || !id.trim() || ids.has(id) || typeof name !== "string" || !name.trim()) throw Error();
+            ids.add(id);
+            return { id, name, data: readState(data) };
+          }) };
+          if (!ids.has(activeId)) throw Error();
+          if (!confirm(`Thay thế toàn bộ ${sheets.items.length} bảng của ngành ${program.major} bằng ${items.length} bảng trong bản sao lưu?`)) return;
+        } else {
+          next = structuredClone(sheets);
+          next.items.find(s => s.id === next.activeId).data = readState(raw);
+        }
+        localStorage.setItem(sheetsKey(), JSON.stringify(next));
+        sheets = next;
+        state = activeSheet().data;
+      } catch (err) {
+        return alert(err.name === "QuotaExceededError" ? "Không đủ dung lượng lưu bảng điểm." : "Tệp không hợp lệ.");
+      }
+      refreshSheet();
     });
     $("#btnReset").addEventListener("click", () => {
       const cur = activeSheet();

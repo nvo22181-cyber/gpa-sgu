@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
   <script>
     (function () {
       var t = localStorage.getItem("sgu_theme");
@@ -165,14 +165,15 @@
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                 <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
               </svg>
-              <span>Xuất</span>
+              <span>Xuất bảng hiện tại</span>
             </button>
+            <button type="button" class="btn secondary" id="btnBackup">Sao lưu tất cả bảng của ngành</button>
             <label class="btn secondary file-btn">
               <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                 <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
               </svg>
-              <span>Nhập</span>
+              <span>Nhập / Khôi phục</span>
               <input type="file" id="fileImport" accept="application/json" hidden>
             </label>
             <button type="button" class="btn ghost-danger" id="btnReset">
@@ -434,6 +435,6 @@
   <script src="data/scale.js?v=12"></script>
   <script src="data/luat.js?v=12"></script>
   <script src="data/cntt.js?v=12"></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>
