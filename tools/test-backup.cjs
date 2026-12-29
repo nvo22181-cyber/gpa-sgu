@@ -31,8 +31,9 @@ const context = {
 // Exercise the real event handlers without rendering the course catalogue.
 const source = fs.readFileSync("app.js", "utf8");
 vm.runInNewContext(source.slice(0, source.lastIndexOf("  bind();")) + `
-  renderProgram = renderPredict = renderImprove = () => {};
+  refreshRows = renderPredict = renderImprove = () => {};
   bind();
+  renderProgram();
 })();`, context);
 
 async function download(id = "#btnBackup") {

@@ -441,7 +441,7 @@
     if (clearBtn) clearBtn.hidden = !rawQ;
     if (kbdHint) kbdHint.hidden = !!rawQ;
 
-    if (q || statusFilter !== "all" || sem) {
+    if (q || statusFilter !== "all") {
       if (!matchCount) {
         html = `<div class="card"><div class="empty-state">Không tìm thấy học phần nào phù hợp với bộ lọc hiện tại</div></div>`;
       } else if (q) {
