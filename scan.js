@@ -19,7 +19,7 @@
         value = Number(tokens[j+1].replace(",", "."));
       }
       const previous = entries.get(code);
-      entries.set(code, { code, name: course.name, value: value ?? previous?.value ?? null, duplicate: !!previous });
+      entries.set(code, { code, name: course.name, line, value: value ?? previous?.value ?? null, duplicate: !!previous });
     }
     return { entries: [...entries.values()], unknown: [...unknown] };
   }
@@ -65,7 +65,49 @@
       if (dark > canvas.width*.55) data.fill(255, start, end);
     }
     ctx.putImageData(pixels, 0, 0);
-    return canvas;
+    // Wide blank areas between cells can make OCR treat each column as a separate paragraph.
+    const bands = [];
+    for (let y = 0; y < canvas.height; y++) {
+      const offset = y * canvas.width * 4;
+      if (!data.subarray(offset, offset + canvas.width * 4).includes(0)) continue;
+      const last = bands.at(-1);
+      if (last && y - last.end <= 4) last.end = y;
+      else bands.push({ start: y, end: y });
+    }
+    const lines = [];
+    for (const {start, end} of bands) {
+      const height = end - start + 1;
+      if (height < 8 || height > 130) continue;
+      const cells = [];
+      for (let x = 0; x < canvas.width; x++) {
+        let y = start;
+        while (y <= end && data[(y*canvas.width+x)*4]) y++;
+        if (y > end) continue;
+        const last = cells.at(-1);
+        if (last && x-last.right < height*1.1) last.right = x;
+        else cells.push({ left:x, right:x });
+      }
+      if (cells.length < 5) continue;
+      lines.push({ start, height, cells });
+    }
+    if (!lines.length) return canvas;
+    const compact = document.createElement("canvas");
+    compact.width = canvas.width + 40;
+    compact.height = lines.reduce((h,l) => h+l.height+24, 20);
+    const out = compact.getContext("2d");
+    out.fillStyle = "white";
+    out.fillRect(0,0,compact.width,compact.height);
+    let top = 16;
+    for (const {start, height, cells} of lines) {
+      let left = 16;
+      for (const cell of cells) {
+        const width = cell.right-cell.left+1;
+        out.drawImage(canvas, cell.left, start, width, height, left, top, width, height);
+        left += width + Math.round(height*.75);
+      }
+      top += height + 24;
+    }
+    return compact;
   }
 
   async function capture() {
@@ -136,7 +178,7 @@
           ? "Khớp " + entries.length + " môn. Kiểm tra điểm hệ 10 trước khi nhập. Môn trùng hoặc đã có điểm cần tích chọn."
           : "Không tìm thấy mã môn phù hợp. Kiểm tra ngành hoặc cắt ảnh sát bảng và thử lại.") +
           (unknown.length ? " Mã chưa khớp: " + unknown.join(", ") : "");
-        for (const {code, name, value, duplicate} of entries) {
+        for (const {code, name, value, duplicate, line} of entries) {
           const row = document.createElement("div"), label = document.createElement("label");
           const check = document.createElement("input"), score = document.createElement("input");
           const old = destination.sheet.data.scores[code];
@@ -148,6 +190,12 @@
           Object.assign(score, { type: "number", step: "0.01", min: "0", max: "10", required: true, value: value ?? "" });
           score.setAttribute("aria-label", "Điểm hệ 10 " + name);
           row.append(check, label, score);
+          if (value == null) {
+            const hint = document.createElement("small");
+            hint.textContent = "OCR · " + line.trim().replace(/\s+/g, " ");
+            hint.style.display = "block";
+            label.append(hint);
+          }
           rows.append(row);
           selections.push({code, check, score});
         }
