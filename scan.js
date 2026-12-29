@@ -14,9 +14,18 @@
       let value = null;
       // Credit count, 10-point score, then 4-point score. Never infer from GPA alone.
       for (let j = i + 2; j + 2 < tokens.length; j++) {
-        if (tokens[j] !== String(course.credits) || !scorePattern.test(tokens[j+1]) ||
-            !scorePattern.test(tokens[j+2]) || Number(tokens[j+2].replace(",", ".")) > 4) continue;
-        value = Number(tokens[j+1].replace(",", "."));
+        if (tokens[j] !== String(course.credits)) continue;
+        const raw = tokens[j+1], rawGpa = tokens[j+2];
+        const gpa = /^\d[05]$/.test(rawGpa) ? Number(rawGpa)/10 : Number(rawGpa.replace(",", "."));
+        if (!Number.isFinite(gpa) || gpa < 0 || gpa > 4) continue;
+        const letter = tokens[j+3];
+        const score = scorePattern.test(raw) ? Number(raw.replace(",", ".")) :
+          /^\d{2}$/.test(raw) ? Number(raw)/10 : NaN;
+        const grade = window.GRADE_SCALE.find(g => score >= g.min);
+        if (!grade || grade.gpa !== gpa) continue;
+        if (!scorePattern.test(raw) && grade.letter !== letter) continue;
+        value = score;
+        break;
       }
       const previous = entries.get(code);
       entries.set(code, { code, name: course.name, line, value: value ?? previous?.value ?? null, duplicate: !!previous });
